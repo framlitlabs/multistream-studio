@@ -30,6 +30,7 @@ __pycache__/
 .venv/
 venv/
 *.spec
+!packaging/windows/windows.spec
 *.egg-info/
 build/
 dist/

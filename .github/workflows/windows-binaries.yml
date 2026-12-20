@@ -1,0 +1,135 @@
+name: Package Windows binaries for v3.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/windows-binaries.yml', 'packaging/windows/**']
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency: windows-binaries-v3
+
+jobs:
+  package:
+    if: github.repository == 'framlitlabs/multistream-studio'
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          path: tooling
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          ref: 644825cbbebb0a9ee794ad97c4bf7707038f58cf
+          path: app
+      - uses: actions/download-artifact@v5
+        with:
+          name: windows-media
+          github-token: ${{ github.token }}
+          run-id: 50637420812
+          path: app/media
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+          architecture: x64
+          cache: pip
+          cache-dependency-path: tooling/packaging/windows/requirements.txt
+      - name: Install the pinned packaging tools
+        working-directory: app
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $uri = 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe'
+          Invoke-WebRequest $uri -OutFile inno.exe
+          if ((Get-FileHash inno.exe).Hash -ne 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c') {throw 'Inno Setup checksum failed'}
+          $p = Start-Process -FilePath '.\inno.exe' -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /DIR=""$PWD\compiler""" -PassThru -Wait -WindowStyle Hidden
+          if ($p.ExitCode -ne 0 -or !(Test-Path compiler/ISCC.exe)) {throw 'Inno Setup failed'}
+          python -m venv .venv
+          "$PWD\.venv\Scripts" >> $env:GITHUB_PATH
+          .\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r ../tooling/packaging/windows/requirements.txt
+      - name: Check source, codecs and licenses
+        working-directory: app
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          Copy-Item media/ffmpeg.exe bin/ffmpeg.exe
+          Copy-Item ../tooling/packaging/windows tools -Recurse
+          python -m pip check
+          python -m unittest discover -s tests -v
+          foreach ($script in 'tools/notices.py','tools/smoke.py') {
+            $PSNativeCommandUseErrorActionPreference = $false
+            $log = python $script 2>&1
+            if ($LASTEXITCODE -ne 0) {
+              $log | Select-Object -Last 15 | ForEach-Object { Write-Host "::error::$_" }
+              throw "Check failed for $script"
+            }
+            $log
+            $PSNativeCommandUseErrorActionPreference = $true
+          }
+          python installer/make_assets.py 3.0.0
+      - name: Freeze app and compile installer
+        working-directory: app
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $PSNativeCommandUseErrorActionPreference = $false
+          python -m PyInstaller --noconfirm --distpath installer/build/app --workpath build tools/windows.spec *> freeze.log
+          if ($LASTEXITCODE -ne 0) {
+            Get-Content freeze.log -Tail 14 | ForEach-Object { Write-Host "::error::$_" }
+            throw 'PyInstaller failed'
+          }
+          $PSNativeCommandUseErrorActionPreference = $true
+          .\compiler\ISCC.exe /Q /DAppVersion=3.0.0 installer/MultiStreamStudioPro.iss
+          Copy-Item installer/build/app/MultiStreamStudioPro-Portable-3.0.0.exe release/
+      - name: Check installed and portable first launch
+        working-directory: app
+        run: ./tools/verify.ps1
+      - name: Stage only approved files
+        working-directory: app
+        run: |
+          New-Item -ItemType Directory packages
+          Copy-Item -LiteralPath @(
+            'release/MultiStreamStudioPro-Setup-3.0.0.exe',
+            'release/MultiStreamStudioPro-Portable-3.0.0.exe',
+            'Third-Party-Notices-3.0.0.zip',
+            'media/FFmpeg-9.1-Windows-x64-Source.tar.gz'
+          ) -Destination packages
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-binaries
+          path: app/packages/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: package
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish v3.0.0]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/download-artifact@v5
+        with:
+          name: tested-binaries
+          path: packages
+      - name: Attach corresponding source and notices before distributing executables
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse 'v3.0.0^{}')" = 644825cbbebb0a9ee794ad97c4bf7707038f58cf
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v3.0.0" --jq .id)" = 490038291
+          sha256sum *.tar.gz *.zip *.exe > Windows-SHA256SUMS.txt
+          gh release upload v3.0.0 FFmpeg-9.1-Windows-x64-Source.tar.gz Third-Party-Notices-3.0.0.zip
+          gh release upload v3.0.0 Windows-SHA256SUMS.txt MultiStreamStudioPro-Setup-3.0.0.exe MultiStreamStudioPro-Portable-3.0.0.exe
+          gh release edit v3.0.0 --notes-file ../packaging/windows/release.md

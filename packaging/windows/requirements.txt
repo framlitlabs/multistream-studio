@@ -1,0 +1,12 @@
+customtkinter==6.0.0
+darkdetect==0.8.0
+packaging==26.4
+opencv-python==5.1.0.95
+Pillow==13.0.0
+psutil==7.2.2
+numpy==2.5.5
+sounddevice==0.5.6
+cffi==2.1.1
+pycparser==3.12
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
