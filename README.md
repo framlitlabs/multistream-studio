@@ -21,6 +21,14 @@ Each active stream runs its own FFmpeg process. Your upload bandwidth must cover
 
 ## Run on Windows
 
+### Download a release
+
+Download the **Windows-Source.zip** package from [GitHub Releases](https://github.com/framlitlabs/multistream-studio/releases/latest) and extract it to a writable folder. Install 64-bit [Python for Windows](https://www.python.org/downloads/windows/) with Tcl/Tk and double-click **Start MultiStream.bat**. The first run creates a local `.venv` and downloads the runtime dependencies. Use Python 3.12 or 3.14.
+
+For broadcasting and audio levels, copy a static [Windows FFmpeg executable](https://ffmpeg.org/download.html#build-windows) into the extracted `bin` folder and restart the app. You can [try a preview](#try-a-local-preview) without connecting to a streaming service.
+
+### Develop from a Git checkout
+
 Start with 64-bit Windows 10 or 11, Git and [Python](https://www.python.org/downloads/windows/) with Tcl/Tk. Python 3.12 or 3.14 is recommended. Open PowerShell in the folder where you keep projects.
 
 ```powershell

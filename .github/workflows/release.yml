@@ -1,0 +1,64 @@
+name: Publish Windows source release
+
+on:
+  push:
+    # Only explicitly listed release tags can publish.
+    tags: ['v3.0.0']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      matrix:
+        python: ['3.12', '3.14']
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Check the first-run launcher
+        run: '& ".\Start MultiStream.bat" --check'
+      - name: Test inside the launcher environment
+        run: .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+
+  publish:
+    needs: verify
+    if: github.repository == 'framlitlabs/multistream-studio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Package tracked Windows source and generate checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          grep -Fx "APP_VERSION_NUMBER = \"$version\"" multistream/version.py
+          test -s "docs/releases/$GITHUB_REF_NAME.md"
+          name="MultiStreamStudioPro-$version-Windows-Source"
+          git archive --format=zip --prefix="$name/" -o "$name.zip" HEAD -- \
+            'Start MultiStream.bat' main.py multistream/*.py assets/app.ico bin/README.md \
+            requirements*.txt README.md LICENSE CONTRIBUTING.md docs scripts/*.py scripts/*.bat \
+            installer/*.py installer/*.iss build_exe.bat tests/*.py .gitignore
+          unzip -t "$name.zip"
+          sha256sum "$name.zip" > SHA256SUMS.txt
+      - name: Publish the existing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest \
+            --title "MultiStream Studio Pro $GITHUB_REF_NAME" \
+            --notes-file "docs/releases/$GITHUB_REF_NAME.md" \
+            MultiStreamStudioPro-*-Windows-Source.zip SHA256SUMS.txt
