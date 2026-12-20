@@ -1,0 +1,35 @@
+name: Windows tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: python -m pip install -r requirements.txt
+      - run: python -m compileall -q main.py multistream scripts installer tests
+      - run: python -m unittest discover -s tests -v
+      - name: Check installer artwork
+        run: |
+          $version = python -c "from multistream.version import APP_VERSION_NUMBER; print(APP_VERSION_NUMBER)"
+          python installer/make_assets.py $version

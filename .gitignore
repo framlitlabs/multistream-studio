@@ -1,0 +1,46 @@
+# Local profiles, stream keys and exported settings
+*.json
+*.json.*
+.env
+.env.*
+*.key
+*.pem
+*.pfx
+*.log
+*.bak
+
+# Media and local tools
+*.mp4
+*.mkv
+*.mov
+*.flv
+*.avi
+*.webm
+*.mp3
+*.wav
+*.exe
+*.dll
+*.zip
+/bin/*
+!/bin/README.md
+
+# Python and build outputs
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.spec
+*.egg-info/
+build/
+dist/
+release/
+.coverage
+.pytest_cache/
+.ruff_cache/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,6 @@
+customtkinter
+opencv-python
+Pillow
+psutil
+numpy
+sounddevice
