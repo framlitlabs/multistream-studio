@@ -7,7 +7,7 @@ import sys
 import time
 import tkinter as tk
 from tkinter import filedialog, messagebox
-from typing import Any
+from typing import Any, Callable
 
 # In PyInstaller --windowed builds, sys.stdout and sys.stderr are None, which
 # causes libraries such as customtkinter to crash on sys.stderr.write().
