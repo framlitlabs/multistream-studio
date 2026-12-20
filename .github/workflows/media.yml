@@ -1,0 +1,43 @@
+name: Build Windows FFmpeg
+on:
+  push:
+    branches: [main]
+    paths: ['packaging/ffmpeg/**', '.github/workflows/media.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install cross compiler
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y nasm pkg-config cmake g++-mingw-w64-x86-64-posix
+      - name: Build FFmpeg and corresponding source
+        shell: bash
+        run: |
+          if ! bash -ex packaging/ffmpeg/build.sh build/media > build-media.log 2>&1; then
+            tail -70 build-media.log
+            { grep -iE 'error:|not found|cannot find|undefined reference|failed|No such file' build-media.log | head -10; tail -8 build-media.log; } | while read -r line; do echo "::error::$line"; done
+            if test -f build/media/work/FFmpeg/ffbuild/config.log; then
+              tail -28 build/media/work/FFmpeg/ffbuild/config.log | while read -r line; do echo "::error::$line"; done
+            fi
+            exit 1
+          fi
+          tail -30 build-media.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-media
+          path: |
+            build/media/ffmpeg.exe
+            build/media/licenses
+            build/media/FFmpeg-9.1-Windows-x64-Source.tar.gz
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,4 @@
+4ae3618b0d38a14bb8f86a6b90de63c4b6b55d4de8e812a4900d07d2188b54de FFmpeg https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/74e4393595cf2b5857f0da925c4e0dd74ea306e5
+d053c9d86988d6bc78237ca5205865c5ddf99c98ef4cd9927eec8f6d388f6dd9 x264 https://codeload.github.com/mirror/x264/tar.gz/31e19f92f00c7003fa115047ce50978bc98c3a0d
+42d72fbcca46e05a1c05a79f1cda1fedd68ba686b21adf917e05d908153645d9 nv-codec-headers https://codeload.github.com/FFmpeg/nv-codec-headers/tar.gz/e844e5b26f46bb77479f063029595293aa8f812d
+0a73dcda7abd6cde00d11a58dceb25670a93df5e98c80ef9c96aa1fcdff8ce9a libvpl https://codeload.github.com/intel/libvpl/tar.gz/d77f9195cf495b937631607333288fd917ae8939
