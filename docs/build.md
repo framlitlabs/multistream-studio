@@ -1,6 +1,23 @@
 # Building the Windows app
 
-The build creates a per-user installer and a standalone executable. It bundles the local FFmpeg executable and generates Windows version resources, the app icon and setup artwork.
+The local build creates a per-user installer and a standalone executable. It bundles the local FFmpeg executable and generates Windows version resources, the app icon and setup artwork.
+
+## Public v3.0.0 packages
+
+The published builds use the [tagged desktop application](https://github.com/framlitlabs/multistream-studio/tree/v3.0.0) and separate packaging tools. Their FFmpeg executable is built from the [pinned upstream archives](../packaging/ffmpeg/sources.txt). The [media workflow](../.github/workflows/media.yml) keeps a copy of those archives together with the build script, configure results, notices and executable hash.
+
+1. Download the [FFmpeg source bundle](https://github.com/framlitlabs/multistream-studio/releases/download/v3.0.0/FFmpeg-9.1-Windows-x64-Source.tar.gz). Extract it and follow its README on Ubuntu 24.04. The script uses the included archives when they are present.
+2. The [Windows packaging workflow](../.github/workflows/windows-binaries.yml) uses the media job's artifact as its input. To repeat the build after that artifact expires, run the media workflow again and use the new successful run ID. The packaging job checks the FFmpeg binary and all four source archive hashes.
+3. The [PyInstaller spec](../packaging/windows/windows.spec) builds both variants with the same app code, licenses and FFmpeg executable. It excludes the optional OpenCV FFmpeg plugin and ASIO libraries. Video previews use Windows Media Foundation.
+4. The package job tests the installer and portable app on a disposable runner. The publish job requires a push to main with the explicit v3.0.0 publish marker. It checks the existing tag and release ID and uploads source and notices first. It does not overwrite existing assets.
+
+The public [release](https://github.com/framlitlabs/multistream-studio/releases/tag/v3.0.0) has two checksum files. Use `Windows-SHA256SUMS.txt` for the Windows executables, the FFmpeg source bundle and the notices. Use `SHA256SUMS.txt` for the original application source ZIP.
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\MultiStreamStudioPro-Portable-3.0.0.exe
+```
+
+The following steps are for local development builds. A local FFmpeg binary can differ from the one in the public release.
 
 ## Prerequisites
 

@@ -21,11 +21,18 @@ Each active stream runs its own FFmpeg process. Your upload bandwidth must cover
 
 ## Run on Windows
 
-### Download a release
+### Windows 10 and 11 (x64)
 
-Download the **Windows-Source.zip** package from [GitHub Releases](https://github.com/framlitlabs/multistream-studio/releases/latest) and extract it to a writable folder. Install 64-bit [Python for Windows](https://www.python.org/downloads/windows/) with Tcl/Tk and double-click **Start MultiStream.bat**. The first run creates a local `.venv` and downloads the runtime dependencies. Use Python 3.12 or 3.14.
+Choose one download. Both include Python, the app dependencies and FFmpeg.
 
-For broadcasting and audio levels, copy a static [Windows FFmpeg executable](https://ffmpeg.org/download.html#build-windows) into the extracted `bin` folder and restart the app. You can [try a preview](#try-a-local-preview) without connecting to a streaming service.
+| Download | How to use it |
+| --- | --- |
+| [Setup EXE](https://github.com/framlitlabs/multistream-studio/releases/download/v3.0.0/MultiStreamStudioPro-Setup-3.0.0.exe) | Install once, then open MultiStream Studio Pro from the Start menu. |
+| [Portable EXE](https://github.com/framlitlabs/multistream-studio/releases/download/v3.0.0/MultiStreamStudioPro-Portable-3.0.0.exe) | Save the file to a writable folder and double-click it. Profiles are saved beside the EXE. |
+
+The executables are unsigned. Compare the SHA-256 hash of your download with `Windows-SHA256SUMS.txt` on the [release page](https://github.com/framlitlabs/multistream-studio/releases/tag/v3.0.0). Use an H.264 MP4 with AAC audio for the first preview. Local previews use Windows Media Foundation. GPU encoding requires a compatible GPU and driver.
+
+The **Windows-Source.zip** download is for developers. It needs Python and a separate FFmpeg executable. Double-click `Start MultiStream.bat` in the extracted folder to set up a local Python environment.
 
 ### Develop from a Git checkout
 
@@ -49,13 +56,13 @@ The dashboard opens with two blank stream cards. You can explore the interface w
 
 ## Try a local preview
 
-Use an MP4 you own, or create ten seconds of moving test patterns and a tone. Run this command once from the project root.
+Use an MP4 you own. If you're running from source, you can also create ten seconds of moving test patterns and a tone. Run this command once from the project root.
 
 ```powershell
 .\bin\ffmpeg.exe -hide_banner -loglevel error -f lavfi -i "testsrc2=size=1280x720:rate=30" -f lavfi -i "sine=frequency=440:sample_rate=44100" -t 10 -c:v libx264 -pix_fmt yuv420p -c:a aac demo.mp4
 ```
 
-Select **Browse Video (.mp4)** on the first card and choose `demo.mp4`. Open **Multiview** and **Audio Mixer** to inspect the picture and levels. Leave the key empty and the stream stopped for this check.
+Select **Browse Video (.mp4)** on the first card and choose your clip or `demo.mp4`. Open **Multiview** and **Audio Mixer** to inspect the picture and levels. Leave the key empty and the stream stopped for this check.
 
 ## Send your first stream
 
@@ -83,4 +90,4 @@ Select **Browse Video (.mp4)** on the first card and choose `demo.mp4`. Open **M
 
 ## License
 
-Framlit Labs publishes the project under the [MIT License](LICENSE). FFmpeg and Python dependencies retain their own licenses. This repository contains source code and build scripts. See [distribution notes](docs/build.md#before-distributing-a-build) before sharing packaged executables.
+Framlit Labs publishes the application under the [MIT License](LICENSE). The separate FFmpeg 9.1 executable is distributed under GPL v3 or later. Get its [corresponding source and build instructions](https://github.com/framlitlabs/multistream-studio/releases/download/v3.0.0/FFmpeg-9.1-Windows-x64-Source.tar.gz) and [third-party notices](https://github.com/framlitlabs/multistream-studio/releases/download/v3.0.0/Third-Party-Notices-3.0.0.zip) from the same release. See the [distribution notes](docs/build.md#before-distributing-a-build) before sharing packaged executables.
